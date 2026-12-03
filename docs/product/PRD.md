@@ -1,6 +1,6 @@
 # Product requirements — LawBrief
 
-Status: approved for build. Budget envelope: ₹19,000.
+Status: approved for build. Budget envelope: ₹31,000.
 
 ## Business problem
 Lawyers charge ₹2000 for simple drafts. The original business claims are supplied assumptions, not independently validated market statistics.

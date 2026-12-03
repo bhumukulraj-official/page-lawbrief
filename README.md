@@ -1,6 +1,6 @@
 # LawBrief - Agreement Draft Desk
 
-- Provisional development budget: **₹19,000** (bounded pilot MVP); within the owner's ₹2,000–₹50,000 range. Tax treatment is unconfirmed.
+- Provisional development budget: **₹31,000** (bounded pilot MVP); within the ₹25,000–₹35,000 project range. Tax treatment is unconfirmed.
 - Intended buyer: Law Firm / LegalTech. This describes a target persona, not a verified customer.
 - Build concept: Guided answers fill one approved agreement template and export DOCX and PDF. No extra clauses are added.
 - Client preview: seeded screens cover the pilot. No model API and no live provider account.

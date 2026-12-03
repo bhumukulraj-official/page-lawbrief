@@ -23,8 +23,8 @@ Guided answers fill one approved agreement template and export DOCX and PDF. No 
 - **F4:** Export editable DOCX and PDF for lawyer review.
 
 ## Budget the request would carry
-- Proposed: ₹19,000
-- Same amount in paise for `POST /requests`: 1900000
+- Proposed: ₹31,000
+- Same amount in paise for `POST /requests`: 3100000
 - Currency: INR
 - Flexible: no, until a client negotiates
 - Deadline: not set
