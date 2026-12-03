@@ -1,40 +1,49 @@
 # Architecture — LawBrief
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹31,000 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Explicit decisions are in `ADR.md`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹31,000 envelope realistic. Preview stack: `Next.js, Node.js, DOCX/PDF generator`. Select maintained supported versions during implementation. Build the client preview without a language, speech, vision, or image model. Seeded data must be enough to click through F1–F4 without a provider account.
 
-Modules: identity/configuration → interview, document, revision → provider adapters → audit/error handling. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with server-side document generation.** Modules: identity/firm configuration → approved template version → guided interview/answer versions → draft renderer/checksum → lawyer comparison/review → private DOCX/PDF/manifest export → audit/error handling. Every mutation passes server-side validation and firm/role authorization. Rendering uses a maintained DOCX/PDF path with approved fonts.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: approved template + answer snapshot → immutable draft → checksum → lawyer review/approval → DOCX/PDF/manifest → private storage. A failed render/export leaves visible retryable state; no partial file is presented as valid. Any input change after approval invalidates it.
 
-## Conceptual data model
-- `Template(version,jurisdiction,approvedBy)`
-- `Interview(templateId,answers)`
-- `Draft(interviewId,objectKey,status)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `TemplateVersion(id,businessId,version,jurisdiction,content,placeholderMap,approvedBy,approvedAt)` — Drafter read; Lawyer/template owner read/approve; Worker read.
+- `Interview(id,businessId,templateId,status,currentAnswerVersion,createdBy)` — Drafter read/write; Lawyer read; Worker read.
+- `AnswerVersion(id,interviewId,version,answersJson,createdBy,createdAt)` — Drafter create/read; Lawyer read; Worker read. Immutable once used by a draft.
+- `Draft(id,interviewId,answerVersionId,templateVersionId,version,checksum,objectKey,status,disclaimer)` — Drafter read/create; Lawyer read/review; Worker create/render.
+- `Review(id,draftId,reviewerId,decision,reason,draftChecksum,createdAt)` — Lawyer create/read; Drafter read; Worker read. Approval binds to checksum.
+- `ExportManifest(id,draftId,reviewId,exportId,templateVersionId,answerVersionId,draftChecksum,reviewerId,docxKey,pdfKey,createdAt)` — Lawyer read/create; Drafter read metadata; Worker create after render. Export ID is idempotent.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Lawyer read; service append. Redact answers and file secrets.
+
+All entities carry stable IDs, business scope and created/updated timestamps. Foreign keys prevent cross-firm or mismatched template/answer/draft relationships. Files are private and referenced by key. Exact indexes/retention are implemented after LB-01 to LB-05 close.
 
 ## State flow and invariants
+
 `started → facts_complete → draft_generated → counsel_reviewed → exported`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+- Required answers complete: `started → facts_complete`; answer edits return affected matters to `started`.
+- Successful generation: `facts_complete → draft_generated`; failed generation leaves no valid draft and is retryable.
+- Lawyer approval: `draft_generated → counsel_reviewed`; change request returns to the drafter and requires a new draft version.
+- Successful DOCX/PDF/manifest export: `counsel_reviewed → exported`; failed export leaves `counsel_reviewed` and a retryable export.
+- Any answer/template/draft change after approval invalidates it and requires regeneration/re-review; old exports remain immutable evidence.
+
+Reject stale reviews, unapproved exports and actions that do not apply to the current state. Approval and export checks use the current checksum. Replaying an export ID cannot substitute different content.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-firm scope. Every template, interview, answer, draft, review and export query checks firm and role; no public routes.
+- Use one maintained auth mechanism with secure sessions. Drafters cannot approve/export; only the assigned lawyer can; worker cannot approve or alter inputs.
+- Store secrets server-side; files are private with authorized expiring downloads. Validate answer types/lengths, dates/amounts, placeholder names and rich text; parameterize database access.
+- Escape answers before rendering and restrict template placeholders. Record audit entries for generation, review, export and denied attempts; redact answer content and tokens from logs.
+- Use synthetic matters until the client approves production data, retention and backup. No external AI/document provider receives facts by default.
 
 ## Product-specific safety / design decisions
-- Clearly marked legal draft not legal advice.
-- No guarantee of enforceability.
-- Export only the approved template with the answers filled in. Do not add clauses.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- Export contains only the approved template plus answers; no clauses are added.
+- Output is marked legal draft, not legal advice; no enforceability or jurisdiction-complete claim.
+- Approval binds to the exact draft checksum; any later input change invalidates it.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `ADR.md`.

@@ -1,33 +1,38 @@
 # Testing and acceptance — LawBrief
 
-Proposed plan; **no tests have been executed and no acceptance passed**.
+Status: **cases defined; execution not yet recorded**. Use client-approved synthetic facts and the approved template. Every case needs fixture, environment, result, timestamp, reviewer and sanitized evidence.
 
-## Feature traceability
-| Test / requirement | Scenario | Expected evidence |
-|---|---|---|
-| AT-01 / F1 | Offer one client-approved agreement template | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-02 / F2 | Collect required facts through guided questions | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-03 / F3 | Fill the approved template and warn when a field is empty | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-04 / F4 | Export editable DOCX and PDF for lawyer review | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
+## Feature acceptance cases
 
-## Domain-specific review
-- Verify the exact sequence `started → facts_complete → draft_generated → counsel_reviewed → exported` on approved fixtures, including a rejected/failed branch; record actual transition guards in implementation tests.
-- Validate the entity relationships in ARCHITECTURE.md: deleting or editing one interview cannot corrupt related document records; archived records follow the agreed retention policy.
-- Review each product-specific constraint below with a named business owner, not only a developer:
-- Clearly marked legal draft not legal advice.
-- No guarantee of enforceability.
-- Export only the approved template with the answers filled in. Do not add clauses.
+| ID | Feature | Pass case | Fail case |
+|---|---|---|---|
+| LB-F1-P / LB-F1-F | Offer approved template | **Pass:** the interview uses the single approved template version and every placeholder maps to the question schema. | **Fail:** no approved template, unapproved version or unmapped placeholder blocks the interview/generation with a clear error; drafter/worker cannot activate a template; anonymous access is denied. |
+| LB-F2-P / LB-F2-F | Collect required facts | **Pass:** valid required/conditional answers save with an answer version and complete the interview. | **Fail:** missing required facts, invalid date/amount, overlong text or script content is rejected with field-level errors and preserved input; cross-firm read/edit is denied. |
+| LB-F3-P / LB-F3-F | Generate versioned draft | **Pass:** the draft contains only approved template text plus escaped answers, with template/answer versions, checksum and legal-draft disclaimer. | **Fail:** empty required facts or render failure leaves no valid draft; no clause is added; worker cannot alter answers/template; partial files are not shown as valid. |
+| LB-F4-P / LB-F4-F | Lawyer review/comparison/approval | **Pass:** the lawyer compares versions, requests changes or approves the exact current checksum; approval and reviewer are recorded. | **Fail:** drafter/worker approval, stale draft, changed answers/template or concurrent review is rejected and requires re-review; a rejected draft cannot be exported. |
+| LB-F5-P / LB-F5-F | Export DOCX/PDF + manifest | **Pass:** the assigned lawyer exports editable DOCX and PDF plus a manifest tying export ID, draft checksum, template/answer versions, reviewer and timestamp; files are private. | **Fail:** unapproved/stale/cross-firm export is denied; render/storage failure leaves a retryable failed export and no false file; retrying the same export ID cannot substitute different content. |
 
-## Automated checks before release
-- Unit: validation boundaries, state guards, deterministic totals/rules and timezone-sensitive dates. Financial units must survive save/read/export without a 100x error.
-- Integration: DB constraints, provider sandbox request/response mapping, denied OAuth scope, timeout/rate limit and expired credentials. No mock-only “production ready” claim.
-- Retry/concurrency: resend one input/event twice, crash after persistence and retry, then prove no duplicate irreversible action. Test concurrent requests to a scarce slot/stock/ticket when applicable.
-- Access control: anonymous user denied on private routes; user A cannot read/update user B objects; operator access cannot disclose secrets. Worker-only configuration permissions tested instead of irrelevant signup tests.
-- Abuse: oversize/malformed upload, injected HTML/script, invalid webhook signature and unsafe URLs where those surfaces exist.
-- End-to-end: approved fixture through F1–F4 to final visible artifact/history; UI loading/empty/error/retry states and keyboard/mobile checks where UI exists.
+## State, version and export checks
 
-## Operational acceptance
-Deploy staging, run smoke test, restore backup into isolated storage/database and verify one representative record/artifact. Validate error notifications without posting private data. Record tested provider sandbox versus production clearly, with consent for any production test transaction.
+- Verify every transition in `PILOT_SPEC.md` §"State and action rules", including change request, answer edit after approval, failed render and failed export.
+- Generate two drafts with a controlled answer change and confirm the comparison identifies it and the first approval is invalidated.
+- Compare DOCX and PDF text against the approved draft and verify fonts/layout against the client-approved fidelity fixture.
+- Retry the same export ID and confirm one logical manifest/content; verify old exports remain immutable after a new draft.
+
+## Security and operational checks
+
+- Drafter cannot approve/export; worker cannot approve; anonymous and user A cannot read firm B interviews/drafts/files.
+- Private file URLs expire and cannot be guessed; logs/manifests exclude secrets and unnecessary answer content.
+- Input limits cover long answers, malformed dates/amounts, HTML/script and placeholder injection; generated files contain no unapproved clauses.
+- Staging smoke, backup restore and one representative interview/draft/export verification are recorded before M3.
 
 ## Release gate / evidence register
-No unresolved critical/high security or data-loss defects; business owner approves F1–F4 and exclusions. Record test ID, fixture, environment, result, timestamp, sanitized screenshot/log and reviewer in the actual handover. All current results are **NOT RUN**. Numeric load/accuracy targets require agreed representative samples; no benchmark is invented here.
+
+No unresolved critical/high security, unauthorized-export or data-loss defect is accepted. The lawyer/client owner approves F1–F5, template/schema, disclaimer and exclusions. All current results are **NOT RUN**.
+
+| Evidence item | Required record |
+|---|---|
+| Test execution | Test ID, fixture ID, environment, result, timestamp and reviewer |
+| Review evidence | Draft checksum, template/answer versions, comparison result, reviewer decision/reason |
+| Export evidence | Export ID, manifest, DOCX/PDF checksum and sanitized fidelity result |
+| Handover | Accepted limitations, retention owner, disclaimer and client signatory |

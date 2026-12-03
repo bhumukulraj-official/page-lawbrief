@@ -1,38 +1,49 @@
 # Product requirements — LawBrief
 
-Status: approved for build. Budget envelope: ₹31,000.
+Status: proposed for client confirmation. Budget envelope: ₹31,000. BRD, per-feature behavior and open decisions: `PILOT_SPEC.md`.
 
-## Business problem
-Lawyers charge ₹2000 for simple drafts. The original business claims are supplied assumptions, not independently validated market statistics.
+## Business need
+
+Lawyers spend paid time assembling simple first drafts. The pilot must generate one controlled draft from one approved template, then prove lawyer review, version comparison and controlled export. It must not add clauses or imply legal advice.
 
 ## Users and intended result
-- **Business owner/operator:** Law Firm / LegalTech; approves settings, outputs and exceptions.
-- **End user/data subject:** the customer, member, applicant, signer or other affected person where the workflow requires one. Exact permissions and consent are confirmed at kickoff; no public signup by default.
+
+- **Drafter/operator:** starts the interview, enters facts, generates draft versions and requests review; cannot approve/export.
+- **Lawyer/reviewer:** compares the exact draft, requests changes or approves it, and exports DOCX/PDF after approval.
+- **Worker/service:** renders DOCX/PDF/manifests; cannot approve or alter inputs.
+- **Anonymous/public:** no access. See `PILOT_SPEC.md` for the permission matrix.
 
 ## Pilot functional requirements
-1. **F1:** Offer one client-approved agreement template.
-2. **F2:** Collect required facts through guided questions.
-3. **F3:** Fill the approved template and warn when a field is empty.
-4. **F4:** Export editable DOCX and PDF for lawyer review.
+
+1. **F1:** Offer one client-approved agreement template version with placeholders mapped to the guided question schema.
+2. **F2:** Collect required facts through guided questions with validation and an answer version.
+3. **F3:** Fill the approved template into an immutable, checksummed draft version and warn on empty required fields; never add clauses.
+4. **F4:** Let the lawyer compare draft versions, request changes or approve the exact current draft; any later change invalidates approval.
+5. **F5:** Export editable DOCX and PDF only after approval, with an export manifest recording export ID, draft checksum, template/answer versions, reviewer and timestamp.
 
 ## Main user journey
-The operator opens the seeded preview, completes one case on screen, checks the result, and confirms it in history. A failed save or export stays visible for retry. The preview calls no language, speech, vision, or image model.
+
+The drafter answers the guided questions and generates a draft. The lawyer compares it with any prior version, requests changes or approves the exact checksum. Only the assigned lawyer can export the approved draft to DOCX/PDF, and the manifest proves what was exported. A failed render/export stays visible for retry. A rejected or stale draft cannot be exported, and any answer/template change after approval requires a new draft and re-review.
 
 Domain lifecycle proposal: `started → facts_complete → draft_generated → counsel_reviewed → exported`.
 
 ## Acceptance and success evidence
-- Demonstrate F1–F4 using client-approved synthetic fixtures and retain sanitized evidence in the handover checklist.
-- Validate one normal case, one invalid input, one permission failure and one provider failure before go-live. See TESTING_STRATEGY.md for feature-specific checks.
-- No unsupported claims of accuracy, legal/tax compliance, saved costs, revenue uplift or production performance. Agree numeric targets using a real representative pilot dataset before acceptance.
-- For asynchronous actions, show queued/failed/retry state rather than an incorrect success message. No silent data loss or duplicate external action on a retried input.
+
+- Demonstrate F1–F5 using the pass/fail cases in `../engineering/TESTING_STRATEGY.md`; retain sanitized evidence in the handover checklist.
+- Prove empty required facts, rejected review, stale version, unauthorized export, render failure and export failure before go-live.
+- Prove DOCX/PDF match the approved draft and manifest, and that changing an answer after approval invalidates the approval.
+- No unsupported claims of legal validity, enforceability, jurisdiction completeness, legal advice or time saved. Agree export fidelity and acceptance using client-approved synthetic matters before sign-off.
 
 ## Dependencies and launch constraints
-- Clearly marked legal draft not legal advice.
-- No guarantee of enforceability.
-- Export only the approved template with the answers filled in. Do not add clauses.
+
+- The client supplies template content/version owner, question schema/required behavior, reviewer roles, retention, export fidelity and jurisdiction/disclaimer wording (`PILOT_SPEC.md` §3).
+- Only the approved template with answers filled is exported. No clauses are added. Output is clearly marked legal draft, not legal advice.
+- All legal forms, jurisdiction-complete contracts, legal consultation, execution/eSign and autonomous legal drafting are excluded.
 
 ## Non-functional baseline
-Use HTTPS, server-side secrets, least-privileged operator access, input limits and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable primary screens where a web UI is included. Baseline workload is one business and the explicit limits above, not an unlimited multi-tenant SaaS. Availability, response-time and recovery SLAs are not sold at this price.
+
+Use HTTPS, server-side secrets, secure sessions, firm-scoped authorization, private file storage, input limits and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable interview/review screens. Baseline workload is one firm and one template, not a multi-tenant legal platform. Availability, response-time and recovery SLAs are not sold at this price.
 
 ## Decisions required before build
-Confirm actual client, user roles, permission matrix, sample inputs, provider eligibility, allowed data processing region, consent/retention policy, expected volume and acceptance signatory. Confirm whether original claims deferred by SCOPE.md need a separately priced phase.
+
+See `PILOT_SPEC.md` §3. LB-01 through LB-05 and LB-07 are unresolved build/acceptance blockers; LB-08 is a commercial gate. LB-06 records the resolved decision to include lawyer review/approval and the export manifest at ₹31,000.

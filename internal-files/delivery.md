@@ -8,13 +8,14 @@ Current description: proposed LawBrief pilot for Law Firm / LegalTech
 | Gate | Evidence | Client approval | Status |
 |---|---|---|---|
 | M1 — scope feasibility | F1 inputs, sample data, access/permissions and provider sandbox success | Owner approves bounded scope and baseline fixtures | pending |
-| M2 — reviewable pilot | Demonstrate F1–F4 and failure handling on staging | Owner reviews artifacts and requests in-scope corrections | pending |
-| M3 — handover | Acceptance tests, repository/export, deployment instructions and restore evidence | Named signatory records final acceptance | pending |
+| M2 — reviewable pilot | Demonstrate F1–F5 and failure handling on staging | Owner reviews artifacts and requests in-scope corrections | pending |
+| M3 — handover | Acceptance tests, repository/export, deployment instructions, DOCX/PDF/manifest and restore evidence | Named signatory records final acceptance | pending |
 
 ## Go / no-go
-- Clearly marked legal draft not legal advice.
-- No guarantee of enforceability.
+- Clearly marked legal draft, not legal advice; no guarantee of enforceability.
 - Export only the approved template with the answers filled in. Do not add clauses.
+- Export requires the assigned lawyer's approval of the exact current draft checksum; rejected/stale drafts cannot be exported.
+- Any answer/template/draft change after approval invalidates the approval and requires re-review.
 
 ## Fill in after completion
 - Repository URL:

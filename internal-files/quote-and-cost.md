@@ -28,8 +28,14 @@ Quote line items on the studio API use rupees.
 All legal forms, jurisdiction-complete contracts, legal consultation, execution/eSign. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification.
 
 ## Still open before a quote is sent
-- Tax inclusive or exclusive
-- Revisions included
-- Whether a contract signature is required
-- Quote valid-until date
-- Warranty, support, cancellation and IP terms
+
+| Item | Owner | Status | Due gate / build impact |
+|---|---|---|---|
+| LB-01 approved template/placeholders/jurisdiction/version owner | Client lawyer/template owner | Open — blocker | M1; blocks template/draft/export |
+| LB-02 question schema/required/conditional/formats/empty behavior | Client lawyer + Studio lead | Open — blocker | M1; blocks facts/draft |
+| LB-03 drafter/lawyer permissions and named reviewer | Client owner | Open — blocker | M1; blocks review/export |
+| LB-04 comparison/change-request/approval invalidation | Client lawyer + Studio lead | Open — blocker | M1; blocks review |
+| LB-05 DOCX/PDF fidelity/fonts/naming/manifest/retention | Client lawyer + Studio lead | Open — blocker | M2; blocks export |
+| LB-07 jurisdiction/disclaimer wording and acceptance signatory | Client lawyer/owner | Open — blocker | M2/M3; blocks acceptance |
+| LB-06 lawyer review/approval and export manifest included at ₹31,000 | Studio lead + Client owner | Resolved for this pilot | Added to PRD/SCOPE; more templates/eSign remain excluded |
+| LB-08 tax inclusive/exclusive, revisions, contract signature, quote validity, warranty, support, cancellation and IP | Studio lead + Client owner | Open — commercial gate | Blocks quote/contract |
