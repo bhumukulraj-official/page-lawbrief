@@ -14,13 +14,14 @@ LawBrief - Agreement Draft Desk
 Lawyers charge ₹2000 for simple drafts. The original business claims are supplied assumptions, not independently validated market statistics.
 
 ## Build concept
-Guided answers fill one approved agreement template and export DOCX and PDF. No extra clauses are added.
+fill one approved agreement template through guided questions, generate checksummed draft versions, obtain lawyer approval, then export DOCX/PDF with a manifest. No added clauses.
 
 ## Requirements
-- **F1:** Offer one client-approved agreement template.
-- **F2:** Collect required facts through guided questions.
-- **F3:** Fill the approved template and warn when a field is empty.
-- **F4:** Export editable DOCX and PDF for lawyer review.
+- **F1:** One client-approved agreement template version with placeholders mapped to the question schema.
+- **F2:** Guided fact collection with required/conditional validation and versioned answers.
+- **F3:** Immutable, checksummed draft generation from the approved template, with empty-field warnings and no added clauses.
+- **F4:** Lawyer review/comparison, change requests and approval bound to the exact draft checksum; later changes invalidate approval.
+- **F5:** Lawyer-only DOCX/PDF export after approval, with a private export manifest recording export ID, draft checksum, template/answer versions, reviewer and timestamp.
 
 ## Budget the request would carry
 - Proposed: ₹31,000
